@@ -1,0 +1,1107 @@
+== MML Music for the PLAY Command
+
+This document explains the MML music language used by the Engine BASIC `PLAY` command. It is written for people who want to write music, not for people who want to modify the parser.
+
+=== Quick start
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C D E F G A B C"
+----
+
+This plays the notes `C D E F G A B C` in octave 4. Because `L4` is used, each note is a quarter note.
+
+Another simple example:
+
+[source,basic]
+----
+PLAY 0, "T120 O4 L8 C D E F G A B C"
+----
+
+This plays the same scale as eighth notes at 120 beats per minute.
+
+=== The `PLAY` command
+
+The command has this form:
+
+[source,basic]
+----
+PLAY channel, "MML text"
+----
+
+* `channel` is the sound channel number. Use `0` for the first channel. If your build has more than one MML channel, you can play independent melodies on channels `0`, `1`, and so on.
+* `"MML text"` is a string containing MML commands.
+* `PLAY` does not block the BASIC program. The music is scheduled by the sound system while the program continues.
+* Starting a new `PLAY` command on a channel starts a new music sequence for that channel.
+
+Each channel has its own state. For example, changing the octave, tempo, volume, or instrument on channel 0 does not affect channel 1.
+
+=== Defaults at the start of a `PLAY`
+
+When a `PLAY` command starts, the channel uses these defaults:
+
+[cols="30%,70%"]
+|===
+|Setting
+|Default
+
+|Octave
+|4
+
+|Note length
+|8, an eighth note
+
+|Tempo
+|120 BPM
+
+|Volume
+|15, the maximum
+
+|Instrument
+|`channel * 3`
+|===
+
+So channel 0 starts with instrument 0, channel 1 starts with instrument 3, channel 2 starts with instrument 6, and so on.
+
+The actual sound depends on the loaded soundfont. The default soundfont is usually `1mgm.sf2`. Instrument numbers are soundfont preset numbers.
+
+=== General MML rules
+
+* Note names are case-insensitive. `C D E` and `c d e` are the same.
+* Spaces, tabs, carriage returns, and line feeds are ignored between commands.
+* There is no comment syntax.
+* Unknown characters stop playback for that channel.
+* The parser reads the MML text while the music plays. If an error appears later in the string, playback stops when the parser reaches that error.
+* The MML string must remain valid while the music is playing.
+
+=== Notes
+
+The basic note letters are:
+
+[source,basic]
+----
+C D E F G A B
+----
+
+Examples:
+
+[source,basic]
+----
+PLAY 0, "O4 C D E F G A B C"
+----
+
+[source,basic]
+----
+PLAY 0, "O5 G A B C"
+----
+
+`O4 C` is middle C, MIDI note 48.
+
+[WARNING]
+====
+A number after a note is a note length, not an octave.
+
+`C4` means "play note C for a quarter note". It does *not* mean "play C in octave 4".
+
+To set the octave, use `O`.
+
+[source,basic]
+----
+PLAY 0, "O4 C4 D4 E4"
+----
+
+Here, `O4` sets the octave, and `4` after each note means quarter-note length.
+====
+
+=== Accidentals: sharp and flat
+
+Use `+` for sharp and `-` for flat.
+
+* `C+` is C sharp.
+* `F-` is E flat.
+* `C++` raises C by two semitones.
+* `C--` lowers C by two semitones.
+
+Accidentals apply only to the note they follow. They do not persist.
+
+Examples:
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C+ D+ E+ F+ G+ A+ B+ C"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L4 F- G- A- B- C D E F"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C++ D- E-- F"
+----
+
+=== Rests
+
+Use `R` for a rest.
+
+A rest can use the current default length or an explicit length.
+
+Examples:
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C D E R F G A R8"
+----
+
+In this example, `R` is a quarter-note rest because `L4` is the current default length. `R8` is an explicit eighth-note rest.
+
+More examples:
+
+[source,basic]
+----
+PLAY 0, "O4 L8 R R R R C D E F"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C D R4 E F R8 G"
+----
+
+=== Note lengths
+
+A number after a note or rest sets its length.
+
+If no length is given, the current default length from `L` is used.
+
+[cols="25%,45%,30%"]
+|===
+|Length value
+|Musical value
+|Example
+
+|`1`
+|Whole note
+|`C1`
+
+|`2`
+|Half note
+|`C2`
+
+|`4`
+|Quarter note
+|`C4`
+
+|`8`
+|Eighth note
+|`C8`
+
+|`16`
+|Sixteenth note
+|`C16`
+
+|`32`
+|Thirty-second note
+|`C32`
+
+|`64`
+|Sixty-fourth note
+|`C64`
+
+|`23`
+|Half-note triplet
+|`C23`
+
+|`43`
+|Quarter-note triplet
+|`C43`
+
+|`83`
+|Eighth-note triplet
+|`C83`
+
+|`163`
+|Sixteenth-note triplet
+|`C163`
+
+|`323`
+|Thirty-second-note triplet
+|`C323`
+
+|`643`
+|Sixty-fourth-note triplet
+|`C643`
+|===
+
+Examples:
+
+[source,basic]
+----
+PLAY 0, "O4 C1 D2 E4 F8 G16 A32 B64"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C D E F G A B C"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 C4 D4 E4 F4 G4 A4 B4 C4"
+----
+
+==== Dotted notes
+
+You can add one or more dots after a length number.
+
+A dot adds half of the previous value.
+
+Examples:
+
+[source,basic]
+----
+PLAY 0, "O4 C4. D4 E4 F4. G4 A4 B4 C4"
+----
+
+`C4.` is a dotted quarter note. It lasts the same as a quarter note plus an eighth note.
+
+More examples:
+
+[source,basic]
+----
+PLAY 0, "O4 C8. D8 E8 F8. G8 A8 B8 C8"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 C4.. D4 E4 F4.. G4 A4 B4 C4"
+----
+
+`C4..` is a double-dotted quarter note.
+
+[WARNING]
+====
+Do not write `C.` to mean "dotted default length".
+
+In this implementation, `C.` is parsed as length 0, which is not useful.
+
+If you want a dotted quarter note, write:
+
+[source,basic]
+----
+PLAY 0, "O4 C4. D4 E4"
+----
+
+or set the default length first:
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C4. D4 E4"
+----
+====
+
+Do not combine dots with triplet length values such as `43`, `83`, or `163`. For example, `C43.` is not supported.
+
+=== Default note length: `L`
+
+Use `L` to set the default length for notes and rests that do not have an explicit length.
+
+Examples:
+
+[source,basic]
+----
+PLAY 0, "O4 L8 C D E F G A B C"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C D E R F G R8 A"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L16 C D E F G A B C D E F G"
+----
+
+You can also set a triplet length as the default:
+
+[source,basic]
+----
+PLAY 0, "O4 L43 C D E F G A B C"
+----
+
+This plays quarter-note triplets.
+
+[source,basic]
+----
+PLAY 0, "O4 L83 C D E C D E C D E"
+----
+
+This plays eighth-note triplets.
+
+=== Tempo: `T`
+
+Use `T` to set the tempo in beats per minute.
+
+Example:
+
+[source,basic]
+----
+PLAY 0, "T120 O4 L4 C D E F G A B C"
+----
+
+More examples:
+
+[source,basic]
+----
+PLAY 0, "T60 O4 L4 C D E F G A B C"
+----
+
+[source,basic]
+----
+PLAY 0, "T180 O4 L8 C D E F G A B C"
+----
+
+Tempo changes affect notes and rests that appear after the `T` command.
+
+Use a positive tempo value. `T0` is not useful because it can cause timing problems.
+
+=== Volume: `V`
+
+Use `V` to set the volume for subsequent notes.
+
+The useful range is 0 to 15.
+
+* `V0` is silent.
+* `V15` is the loudest.
+* Values below 0 are treated as 0.
+* Values above 15 are treated as 15.
+
+Examples:
+
+[source,basic]
+----
+PLAY 0, "O4 L4 V10 C D E F G A B C"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L4 V15 C D V8 E F V4 G A B C"
+----
+
+Volume changes affect notes that appear after the `V` command.
+
+=== Octave: `O`, `>`, and `<`
+
+Use `O` to set an absolute octave.
+
+Example:
+
+[source,basic]
+----
+PLAY 0, "O4 C D E F G A B C"
+----
+
+[source,basic]
+----
+PLAY 0, "O5 C D E F G A B C"
+----
+
+[source,basic]
+----
+PLAY 0, "O3 C D E F G A B C"
+----
+
+The recommended octave range is 0 to 10. The parser does not strongly check `O` values, but note numbers outside the normal MIDI range may be silent or unsupported by the soundfont.
+
+Use `>` to raise the octave and `<` to lower the octave.
+
+By default:
+
+* `>` means octave up.
+* `<` means octave down.
+
+You can use several in a row.
+
+Examples:
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C D E F G A B C > C D E F G A B C <"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C D E F >> G A B C << D E F G"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C > D > E < F < G"
+----
+
+Octave changes affect notes that appear after the change.
+
+[NOTE]
+====
+If your build defines `MML_CONFIG_OCTAVE_REVERSE` as 1, the meanings of `<` and `>` are swapped. The examples in this document assume the default setting, where `>` raises the octave and `<` lowers it.
+====
+
+=== Instruments and user events
+
+You can change the instrument using an MML user event.
+
+The general form is:
+
+[source,basic]
+----
+@name{type}
+----
+
+For instrument selection, the important part is the numeric `type` inside the braces.
+
+Examples:
+
+[source,basic]
+----
+PLAY 0, "O4 L4 @i{0} C D E F G A B C"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L4 @i{0} C D E F @i{24} G A B C"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L4 @i{0} C D @i{73} E F @i{24} G A B C"
+----
+
+In these examples:
+
+* `@i{0}` selects instrument 0.
+* `@i{24}` selects instrument 24.
+* `@i{73}` selects instrument 73.
+
+The name part, such as `i`, is ignored for instrument selection. You can use any short name, but the whole user event must be written without spaces before the brace.
+
+Correct:
+
+[source,basic]
+----
+PLAY 0, "@i{0} C D E"
+----
+
+[source,basic]
+----
+PLAY 0, "@{0} C D E"
+----
+
+Wrong:
+
+[source,basic]
+----
+PLAY 0, "@i {0} C D E"
+----
+
+[source,basic]
+----
+PLAY 0, "@ 12 C D E"
+----
+
+[source,basic]
+----
+PLAY 0, "@12 C D E"
+----
+
+The last example does not select instrument 12. It is just a user event with no useful type.
+
+User events have no duration. They happen immediately at that point in the music.
+
+The instrument number is a soundfont preset number. If your soundfont follows General MIDI, common examples are:
+
+[cols="20%,80%"]
+|===
+|Number
+|Typical General MIDI instrument
+
+|0
+|Acoustic grand piano
+
+|24
+|Acoustic guitar (nylon)
+
+|73
+|Flute
+
+|81
+|Violin
+|===
+
+These examples depend on the actual soundfont file. If a number is not available in the soundfont, the note may be silent or may use a fallback instrument.
+
+The parser also recognizes a user event type called `ADSR`, but the current sound code treats it as obsolete and does not use it for anything useful. Do not rely on `ADSR`.
+
+Keep user event names and types short. Values longer than about 14 characters may be rejected.
+
+=== Repeats: `[` and `]`
+
+Use square brackets to repeat a section.
+
+A simple repeat:
+
+[source,basic]
+----
+PLAY 0, "O4 L4 [C D E F] G A"
+----
+
+This plays:
+
+[source,basic]
+----
+C D E F C D E F G A
+----
+
+In other words, `[ ... ]` causes the enclosed material to be played twice total.
+
+Another example:
+
+[source,basic]
+----
+PLAY 0, "O4 L4 [C D] [E F] G"
+----
+
+This plays:
+
+[source,basic]
+----
+C D C D E F E F G
+----
+
+A repeat can contain notes, rests, tempo changes, volume changes, octave changes, and instrument changes.
+
+Example:
+
+[source,basic]
+----
+PLAY 0, "O4 L4 @i{0} [C D E F] @i{24} [G A B C]"
+----
+
+This plays the first bracketed section with instrument 0, then the second bracketed section with instrument 24.
+
+==== Nested repeats
+
+Nested repeats are supported, up to a nesting depth of 8.
+
+Example:
+
+[source,basic]
+----
+PLAY 0, "O4 L4 [C [D E] F] G"
+----
+
+This plays:
+
+[source,basic]
+----
+C D E D E F C D E D E F G
+----
+
+Explanation:
+
+* The inner repeat `[D E]` plays `D E` twice.
+* The outer repeat `[C [D E] F]` plays that whole section twice.
+* Then `G` plays once.
+
+[WARNING]
+====
+This implementation does not support repeat counts like `[2 ... ]`.
+
+If you want more than two plays, you need to write the section again or use nested repeats.
+====
+
+Repeat brackets must be balanced. An unmatched `[` or `]` stops playback.
+
+=== Timing
+
+The timing is based on tempo and note length.
+
+The internal beat unit is 480 ticks per whole note.
+
+For example:
+
+[cols="30%,70%"]
+|===
+|Note length
+|Internal ticks
+
+|`1`
+|1920
+
+|`2`
+|960
+
+|`4`
+|480
+
+|`8`
+|240
+
+|`16`
+|120
+
+|`32`
+|60
+
+|`64`
+|30
+|===
+
+The delay in milliseconds for a note or rest is calculated as:
+
+[source]
+----
+milliseconds = 60000 * ticks / BPM / 480
+lll
+----
+
+With the default tempo of 120 BPM:
+
+[cols="30%,70%"]
+|===
+|Note length
+|Approximate duration
+
+|`1`
+|2000 ms
+
+|`2`
+|1000 ms
+
+|`4`
+|500 ms
+
+|`8`
+|250 ms
+
+|`16`
+|125 ms
+
+|`32`
+|62.5 ms
+
+|`64`
+|31.25 ms
+|===
+
+Each channel plays one note at a time. If a new note starts before the previous note has finished, the previous note is turned off.
+
+Rests only delay the next event. They do not create a sound.
+
+=== Complete examples
+
+==== Simple scale
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C D E F G A B C"
+----
+
+==== Scale with rests
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C D E R F G A R8 C"
+----
+
+==== Slow melody
+
+[source,basic]
+----
+PLAY 0, "T80 O4 L4 C D E F G A B C"
+----
+
+==== Fast melody
+
+[source,basic]
+----
+PLAY 0, "T200 O4 L8 C D E F G A B C D E F G A B C D"
+----
+
+==== Dotted rhythm
+
+[source,basic]
+----
+PLAY 0, "O4 C4. D4 E4 F4. G4 A4 B4 C4"
+----
+
+==== Triplets
+
+[source,basic]
+----
+PLAY 0, "O4 L43 C D E C D E C D E C D E"
+----
+
+[source,basic]
+----
+PLAY 0, "O4 L83 C D E C D E C D E C D E"
+----
+
+==== Change instrument
+
+[source,basic]
+----
+PLAY 0, "O4 L4 @i{0} C D E F @i{24} G A B C"
+----
+
+==== Change volume and tempo
+
+[source,basic]
+----
+PLAY 0, "T100 V10 O4 L4 C D E F T120 V12 G A B C"
+----
+
+==== Octave changes
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C D E F G A B C > C D E F G A B C <"
+----
+
+==== Repeat a section
+
+[source,basic]
+----
+PLAY 0, "O4 L4 [C D E F] G A B C"
+----
+
+This plays:
+
+[source,basic]
+----
+C D E F C D E F G A B C
+----
+
+==== Nested repeat
+
+[source,basic]
+----
+PLAY 0, "O4 L4 [C [D E] F] G"
+----
+
+This plays:
+
+[source,basic]
+----
+C D E D E F C D E D E F G
+----
+
+==== Two channels
+
+If your build has more than one MML channel, you can play two independent lines:
+
+[source,basic]
+----
+PLAY 0, "O4 L4 C D E F G A B C"
+PLAY 1, "O3 L4 G A B C D E F G"
+----
+
+Channel 0 plays the higher line, and channel 1 plays the lower line.
+
+==== Longer example
+
+[source,basic]
+----
+PLAY 0, "T120 O4 L4 @i{0} C D E F G A B C [R4] @i{24} G F E D C B A G"
+----
+
+This plays:
+
+* a piano-like scale in octave 4,
+* a quarter-note rest repeated twice,
+* then a descending line using another instrument.
+
+=== Limitations and common mistakes
+
+==== This is a monophonic MML player
+
+Each channel plays one note at a time. There is no chord syntax in this MML subset.
+
+==== No repeat counts
+
+This implementation does not support repeat counts such as:
+
+[source,basic]
+----
+[2 C D E]
+----
+
+Use plain brackets:
+
+[source,basic]
+----
+[C D E]
+----
+
+which plays the section twice total.
+
+==== `C4` is not octave 4
+
+`C4` means note C with quarter-note length.
+
+To play C in octave 4, use:
+
+[source,basic]
+----
+O4 C
+----
+
+or:
+
+[source,basic]
+----
+O4 C4
+----
+
+where the final `4` is still the note length.
+
+==== `C.` is not a dotted default note
+
+`C.` is parsed as length 0.
+
+Use an explicit length:
+
+[source,basic]
+----
+C4.
+----
+
+or:
+
+[source,basic]
+----
+C8.
+----
+
+==== `@12` does not select instrument 12
+
+Use braces:
+
+[source,basic]
+----
+@i{12}
+----
+
+or:
+
+[source,basic]
+----
+@{12}
+----
+
+==== No comments
+
+There is no comment character. Anything that is not a supported MML command may stop playback.
+
+==== Only certain length values are supported
+
+Supported normal lengths are:
+
+[source]
+----
+1 2 4 8 16 32 64
+----
+
+Supported triplet lengths are:
+
+[source]
+----
+23 43 83 163 323 643
+----
+
+Values such as `3`, `6`, `12`, `24`, `48`, `100`, and `128` are not valid note lengths.
+
+==== Tempo 0 is not useful
+
+Use a positive tempo:
+
+[source,basic]
+----
+T60
+----
+
+[source,basic]
+----
+T120
+----
+
+[source,basic]
+----
+T200
+----
+
+==== User event syntax must be tight
+
+Correct:
+
+[source,basic]
+----
+@i{0}
+----
+
+Wrong:
+
+[source,basic]
+----
+@i {0}
+----
+
+Wrong:
+
+[source,basic]
+----
+@ i{0}
+----
+
+Wrong:
+
+[source,basic]
+----
+@12
+----
+
+==== Repeat brackets must balance
+
+Correct:
+
+[source,basic]
+----
+[C D [E F] G]
+----
+
+Wrong:
+
+[source,basic]
+----
+[C D [E F G]
+----
+
+Wrong:
+
+[source,basic]
+----
+C D [E F
+----
+
+Wrong:
+
+[source,basic]
+----
+C D E F]
+----
+
+=== Quick reference
+
+[cols="18%,52%,30%"]
+|===
+|Token
+|Meaning
+|Example
+
+|`C` `D` `E` `F` `G` `A` `B`
+|Notes
+|`C`, `B`
+
+|`+`
+|Sharp, raise the note
+|`C+`, `F++`
+
+|`-`
+|Flat, lower the note
+|`D-`, `B--`
+
+|`R`
+|Rest
+|`R`, `R4`, `R8`
+
+|`1` `2` `4` `8` `16` `32` `64`
+|Normal note lengths
+|`C1`, `C4`, `R8`
+
+|`.`
+|Dot(s) after a length number
+|`C4.`, `C8..`
+
+|`23` `43` `83` `163` `323` `643`
+|Triplet lengths
+|`C43`, `L83`
+
+|`T`
+|Tempo in BPM
+|`T120`
+
+|`L`
+|Default note length
+|`L8`, `L43`
+
+|`V`
+|Volume, 0 to 15
+|`V10`
+
+|`O`
+|Absolute octave
+|`O4`, `O5`
+
+|`>`
+|Octave up, by default
+|`>`, `>>`
+
+|`<`
+|Octave down, by default
+|`<`, `<<<`
+
+|`[` `]`
+|Repeat enclosed part once, so it plays twice total
+|`[C D E F]`
+
+|`@`
+|User event, used for instrument selection
+|`@i{0}`, `@i{24}`
+|===
+
+=== A small song
+
+Here is a simple example that combines several features:
+
+[source,basic]
+----
+PLAY 0, "T120 O4 L4 @i{0} C D E F G A B C [R4] @i{24} G F E D C B A G"
+----
+
+A slightly more rhythmic example:
+
+[source,basic]
+----
+PLAY 0, "T100 O4 L4 @i{0} C4. D4 E4 F4. G4 A4 B4 C4 [R4] G8 F8 E8 D8 C8 D8 E8 F8 G4"
+----
+
+A triplet example:
+
+[source,basic]
+----
+PLAY 0, "T120 O4 L43 @i{0} C D E C D E C D E C D E"
+----
+
+A repeat example:
+
+[source,basic]
+----
+PLAY 0, "T120 O4 L4 @i{0} [C D E F] [G A B C] R4"
+----
+
+This plays:
+
+[source,basic]
+----
+C D E F C D E F G A B C G A B C R
+----
