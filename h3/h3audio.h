@@ -4,7 +4,7 @@
 #ifndef _H3AUDIO_H
 #define _H3AUDIO_H
 
-#define SOUND_BUFLEN 480
+#define SOUND_BUFLEN 512
 #define SOUND_CHANNELS 2
 
 #define SOUND_BUFFERS 16
