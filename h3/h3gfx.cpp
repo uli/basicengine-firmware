@@ -201,7 +201,9 @@ void H3GFX::stopCapture() {
 #include <usb.h>
 #include <config.h>
 void H3GFX::begin(bool interlace, bool lowpass, uint8_t system) {
+#ifdef HAVE_SCREEN_RECORDING
   video_encoder->enabled = false;
+#endif
   m_capture_enabled = false;
   m_display_enabled = false;
 
@@ -223,12 +225,14 @@ void H3GFX::begin(bool interlace, bool lowpass, uint8_t system) {
     tve_init(CONFIG.NTSC == 0 ? TVE_NORM_NTSC : TVE_NORM_PAL);
 
   display_init(phys_mode);
+#ifdef HAVE_SCREEN_RECORDING
   current_phys_mode = phys_mode;
 
   if (CONFIG.record_at_boot) {
     startCapture();
     kb.forceScrollLock(true);
   }
+#endif
 
   setMode(CONFIG.mode - 1);
 
