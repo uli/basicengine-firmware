@@ -1069,7 +1069,7 @@ int shell_list(std::list<BString>& args) {
 
   return WEXITSTATUS(wstatus);
 }
-#else	// __unix__
+#elif !defined(ALLWINNER_BARE_METAL)
 int shell_list(std::list<BString>& args) {
   BString cmd;
   bool space = false;
@@ -1162,6 +1162,9 @@ void Basic::ishell() {
 }
 
 void Basic::ihash() {
+#ifdef ALLWINNER_BARE_METAL
+  err = ERR_NOT_SUPPORTED;
+#else
   BString cmd;
   int len;
 
@@ -1171,6 +1174,7 @@ void Basic::ihash() {
   std::list<BString> args;
   args.push_back(cmd);
   shell_list(args);
+#endif
 }
 
 #if !defined(__linux__) && !defined(JAILHOUSE)
