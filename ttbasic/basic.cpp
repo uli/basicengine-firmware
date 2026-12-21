@@ -3741,6 +3741,10 @@ void SMALL Basic::ildbmp() {
 #include <list>
 #include "basic_native.h"
 
+#ifdef ALLWINNER_BARE_METAL
+extern "C" int e_main(int argc, char **argv);
+#endif
+
 /***bc sys EDIT
 Runs the ASCII text editor.
 \usage EDIT [file$]
@@ -3757,6 +3761,18 @@ void Basic::iedit() {
 
 void Basic::iedit_() {
   BString fn;
+#ifdef ALLWINNER_BARE_METAL
+  const char *argv[2] = { NULL, NULL };
+  int argc = 1;
+  if (is_strexp() && (fn = getParamFname())) {
+    ++argc;
+    argv[1] = fn.c_str();
+  }
+  if (err)
+    return;
+  sc0.show_curs(1);
+  e_main(argc, (char **)argv);
+#else
   std::list<BString> args;
 
   if (getenv("EDITOR"))
@@ -3822,6 +3838,7 @@ void Basic::iedit_() {
 
   sc0.show_curs(1);
   shell_list(args);
+#endif	// AWBM
   sc0.show_curs(0);
 }
 
