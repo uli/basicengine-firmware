@@ -10,6 +10,7 @@
 //
 
 #include <algorithm>
+#include <string>
 
 #include "../../ttbasic/ttconfig.h"
 #include "sdfiles.h"
