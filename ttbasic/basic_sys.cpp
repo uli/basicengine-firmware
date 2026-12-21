@@ -502,6 +502,10 @@ Run Z-machine program.
 \args
 @file_name$	name of a z-code file
 ***/
+#ifdef ALLWINNER_BARE_METAL
+#include <azip.h>
+#endif
+
 void Basic::ixyzzy() {
   if (!is_strexp()) {
     PRINT_P("Nothing happens.\n");
@@ -516,10 +520,16 @@ void Basic::ixyzzy() {
     return;
   }
 
+#ifdef ALLWINNER_BARE_METAL
+  AZIP azip;
+  azip.load(game.c_str());
+  azip.run();
+#else
   std::list<BString> args;
   args.push_back("frotz");
   args.push_back(game);
   shell_list(args);
+#endif
 }
 
 /***bf sys SYS
