@@ -91,7 +91,7 @@ LANGS="de fr es ja ru"
 
 # source files common to all builds
 COMMON_SOURCES="`echo ttbasic/*.cpp libraries/TTBAS_LIB/*.cpp \
-	libraries/TTVoutfonts/*.cpp \
+	libraries/TTVoutfonts/*.cpp libraries/azip/*.cpp \
 	libraries/alpha-lib/src/*.cpp arduino_compat/*.cpp`"
 
 COMMON_SOURCES_C="`echo ttbasic/*.c libraries/stb/*.c` \
@@ -149,7 +149,7 @@ cat <<EOT >build.ninja.common
 warn_flags = $WARN_FLAGS
 
 common_include = -Ittbasic -Ilibraries/TTVoutfonts -Ilibraries/TTBAS_LIB -Ilibraries/TKeyboard/src \$
-  -Ilibraries/stb \$
+  -Ilibraries/azip -Ilibraries/stb \$
   -Ilibraries/alpha-lib/include -Igfx -Ilibraries/dyncall/dyncall \$
   -Ilibraries/tinycc -Iarduino_compat
 
