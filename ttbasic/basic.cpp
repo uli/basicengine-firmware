@@ -47,7 +47,7 @@
 #define STR_EDITION "H616 RX"
 #endif
 #else
-#define STR_EDITION "H3"
+#define STR_EDITION AWBM_PLATFORM
 #endif
 
 #elif defined(SDL)
